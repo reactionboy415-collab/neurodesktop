@@ -94,17 +94,17 @@ if [ "$mode" != hpc ]; then
     echo "::error::Container did not reach /api/status in 120s."
     exit 1
   fi
-  if [ "$grant_sudo" = "packages" ]; then
-    docker exec -u root neurodesktop-test pytest /opt/tests/test_security_policy.py -v
-  fi
   acceptance_env=()
   if [ "$mode" = acceptance ]; then
     acceptance_env=(-e NEURODESKTOP_REQUIRE_APPLICATIONS=1 -e NEURODESKTOP_TEST_LIGHTCONE_SCIENCE=1)
   fi
+  if [ "$grant_sudo" = "packages" ]; then
+    docker exec "${acceptance_env[@]}" -u root neurodesktop-test pytest /opt/tests/test_security_policy.py -v
+  fi
   docker exec "${acceptance_env[@]}" -e NEURODESKTOP_TEST_ALLOW_GLOBAL_DESKTOP_SERVICES=1 \
     -u jovyan neurodesktop-test pytest /opt/tests/ -v
   if [ "$mode" = acceptance ]; then
-    docker exec -e NEURODESKTOP_REQUIRE_WEBGL=1 -u jovyan neurodesktop-test \
+    docker exec "${acceptance_env[@]}" -e NEURODESKTOP_REQUIRE_WEBGL=1 -u jovyan neurodesktop-test \
       pytest /opt/tests/test_niivue_rendering_image.py /opt/tests/test_freebrowse_image.py -v
   fi
 else
